@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Car Rental Agency</title>
+<link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<header>
+<h1>Welcome to Car Rental Agency</h1>
+<p>Rent your dream car today!</p>
+</header>
+
+<nav>
+<a href="login.html">Login</a>
+<a href="register.html">Register</a>
+<a href="cars.html">View Cars</a>
+<a href="admin.html" id="adminLink" style="display:none;">Admin</a>
+</nav>
+
+<section>
+<h2>About Us</h2>
+<p>We offer a wide range of cars for rent at affordable prices.</p>
+</section>
+
+<script>
+// Show admin link if logged in as admin
+const user = JSON.parse(localStorage.getItem("user"));
+if (user && user.role === 'admin') {
+  const adminLink = document.getElementById('adminLink');
+  if (adminLink) adminLink.style.display = 'inline-block';
+}
+</script>
+
+</body>
+</html>

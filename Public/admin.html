@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard</title>
+<link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<div class="admin-container">
+  <nav class="admin-nav">
+    <h2>Admin Dashboard</h2>
+    <ul>
+      <li><a href="#" onclick="showSection('dashboard')">Dashboard</a></li>
+      <li><a href="#" onclick="showSection('cars')">Manage Cars</a></li>
+      <li><a href="#" onclick="showSection('bookings')">All Bookings</a></li>
+      <li><a href="#" onclick="showSection('users')">Users</a></li>
+      <li><a href="index.html">← Back to Home</a></li>
+    </ul>
+  </nav>
+
+  <div class="admin-content">
+    <!-- Dashboard Section -->
+    <div id="dashboard" class="section">
+      <h2>Dashboard Overview</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Total Cars</h3>
+          <p id="totalCars">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Total Bookings</h3>
+          <p id="totalBookings">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Active Bookings</h3>
+          <p id="activeBookings">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Total Users</h3>
+          <p id="totalUsers">0</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manage Cars Section -->
+    <div id="cars" class="section" style="display:none;">
+      <h2>Manage Cars</h2>
+      
+      <div class="add-car-form">
+        <h3>Add New Car</h3>
+        <input type="text" id="carModel" placeholder="Car Model" required>
+        <input type="number" id="carRent" placeholder="Daily Rent (₹)" required>
+        <select id="carType">
+          <option value="">Select Type</option>
+          <option value="Sedan">Sedan</option>
+          <option value="SUV">SUV</option>
+          <option value="Luxury SUV">Luxury SUV</option>
+        </select>
+        <input type="text" id="carImage" placeholder="Image URL (optional)">
+        <button onclick="addCar()">Add Car</button>
+      </div>
+
+      <div id="carsList"></div>
+    </div>
+
+    <!-- Bookings Section -->
+    <div id="bookings" class="section" style="display:none;">
+      <h2>All Bookings</h2>
+      <div id="bookingsList"></div>
+    </div>
+
+    <!-- Users Section -->
+    <div id="users" class="section" style="display:none;">
+      <h2>All Users</h2>
+      <div id="usersList"></div>
+    </div>
+  </div>
+</div>
+
+<script src="Script.js"></script>
+<script>
+const API = "http://localhost:3000";
+const ADMIN_API = API + "/admin";
+
+// Check if admin is logged in
+function checkAdminAccess() {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (!user || user.role !== 'admin') {
+    alert("Access Denied: Admin privileges required");
+    window.location = "index.html";
+  }
+}
+
+function showSection(sectionId) {
+  document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+  document.getElementById(sectionId).style.display = 'block';
+  
+  if (sectionId === 'dashboard') loadDashboard();
+  else if (sectionId === 'cars') loadCars();
+  else if (sectionId === 'bookings') loadAllBookings();
+  else if (sectionId === 'users') loadAllUsers();
+}
+
+function getAuthHeader() {
+  const user = JSON.parse(localStorage.getItem("user"));
+  return {
+    "Content-Type": "application/json",
+    ...(user && user.token && { "Authorization": `Bearer ${user.token}` })
+  };
+}
+
+function loadDashboard() {
+  // Get stats
+  fetch(ADMIN_API + "/stats", { headers: getAuthHeader() })
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById('totalCars').textContent = data.totalCars || 0;
+      document.getElementById('totalBookings').textContent = data.totalBookings || 0;
+      document.getElementById('activeBookings').textContent = data.activeBookings || 0;
+      document.getElementById('totalUsers').textContent = data.totalUsers || 0;
+    });
+}
+
+function loadCars() {
+  fetch(API + "/cars?sort=name", { headers: getAuthHeader() })
+    .then(res => res.json())
+    .then(data => {
+      let html = '<div class="cars-list">';
+      data.forEach(car => {
+        html += `<div class="admin-car-item">
+          <img src="${car.image}" alt="${car.model}" style="width:100px; height:80px; object-fit:cover; border-radius:4px;">
+          <div>
+            <h4>${car.model}</h4>
+            <p>Type: ${car.type} | Rent: ₹${car.rent}/day</p>
+          </div>
+          <button onclick="deleteCar('${car._id || car.id}')">Delete</button>
+        </div>`;
+      });
+      html += '</div>';
+      document.getElementById('carsList').innerHTML = html;
+    });
+}
+
+function addCar() {
+  const model = document.getElementById('carModel').value;
+  const rent = document.getElementById('carRent').value;
+  const type = document.getElementById('carType').value;
+  const image = document.getElementById('carImage').value;
+
+  if (!model || !rent || !type) {
+    alert('Please fill in all required fields');
+    return;
+  }
+
+  fetch(ADMIN_API + "/add-car", {
+    method: 'POST',
+    headers: getAuthHeader(),
+    body: JSON.stringify({ model, rent: parseInt(rent), type, image })
+  })
+    .then(res => res.json())
+    .then(data => {
+      alert(data.message);
+      document.getElementById('carModel').value = '';
+      document.getElementById('carRent').value = '';
+      document.getElementById('carType').value = '';
+      document.getElementById('carImage').value = '';
+      loadCars();
+    });
+}
+
+function deleteCar(carId) {
+  if (!confirm('Delete this car?')) return;
+  
+  fetch(ADMIN_API + "/delete-car/" + carId, {
+    method: 'DELETE',
+    headers: getAuthHeader()
+  })
+    .then(res => res.json())
+    .then(data => {
+      alert(data.message);
+      loadCars();
+    });
+}
+
+function loadAllBookings() {
+  fetch(ADMIN_API + "/bookings", { headers: getAuthHeader() })
+    .then(res => res.json())
+    .then(data => {
+      let html = '<div class="bookings-list">';
+      data.forEach(booking => {
+        const carModel = booking.carId ? booking.carId.model : 'Unknown';
+        html += `<div class="admin-booking-item">
+          <h4>${booking.userEmail} - ${carModel}</h4>
+          <p>Dates: ${new Date(booking.pickupDate).toLocaleDateString()} to ${new Date(booking.returnDate).toLocaleDateString()}</p>
+          <p>Total: ₹${booking.totalPrice} | Status: <strong>${booking.status}</strong></p>
+        </div>`;
+      });
+      html += '</div>';
+      document.getElementById('bookingsList').innerHTML = html;
+    });
+}
+
+function loadAllUsers() {
+  fetch(ADMIN_API + "/users", { headers: getAuthHeader() })
+    .then(res => res.json())
+    .then(data => {
+      let html = '<div class="users-list">';
+      data.forEach(user => {
+        html += `<div class="admin-user-item">
+          <h4>${user.name}</h4>
+          <p>Email: ${user.email} | Role: <strong>${user.role}</strong></p>
+          <p>Joined: ${new Date(user.createdAt).toLocaleDateString()}</p>
+        </div>`;
+      });
+      html += '</div>';
+      document.getElementById('usersList').innerHTML = html;
+    });
+}
+
+checkAdminAccess();
+loadDashboard();
+</script>
+
+</body>
+</html>

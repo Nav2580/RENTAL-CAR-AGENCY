@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cars</title>
+<link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+<h2>Available Cars</h2>
+
+<!-- Search and Filter Section -->
+<div class="search-filter">
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search cars by model...">
+    <button onclick="searchCars()">Search</button>
+  </div>
+  
+  <div class="filters">
+    <select id="typeFilter">
+      <option value="">All Types</option>
+      <option value="Sedan">Sedan</option>
+      <option value="SUV">SUV</option>
+      <option value="Luxury SUV">Luxury SUV</option>
+    </select>
+    
+    <select id="priceFilter">
+      <option value="">All Prices</option>
+      <option value="0-2000">Under ₹2000/day</option>
+      <option value="2000-4000">₹2000-₹4000/day</option>
+      <option value="4000+">Over ₹4000/day</option>
+    </select>
+    
+    <select id="sortFilter">
+      <option value="name">Sort by Name</option>
+      <option value="price-low">Price: Low to High</option>
+      <option value="price-high">Price: High to Low</option>
+    </select>
+    
+    <button onclick="applyFilters()">Apply Filters</button>
+    <button onclick="clearFilters()">Clear All</button>
+  </div>
+</div>
+
+<div id="cars"></div>
+
+<script src="Script.js"></script>
+
+</body>
+</html>
